@@ -1,0 +1,59 @@
+{
+  "model_version": "v2.0-tfidf-word-char-logreg",
+  "dataset_path": "ml\\data\\curated_complaints.csv",
+  "total_samples": 2380,
+  "categories": [
+    "Billing & Payments",
+    "Cancellation & Account",
+    "Delivery & Shipping",
+    "Product Inquiry",
+    "Refund & Return",
+    "Security & Fraud",
+    "Technical Issue"
+  ],
+  "cv_accuracy_mean": 1.0,
+  "cv_accuracy_std": 0.0,
+  "holdout_accuracy": 1.0,
+  "holdout_macro_f1": 1.0,
+  "unseen_benchmark_count": 35,
+  "unseen_benchmark_accuracy": 0.8857,
+  "unseen_benchmark_macro_f1": 0.8812,
+  "unseen_mismatches": [
+    {
+      "true": "Billing & Payments",
+      "pred": "Refund & Return",
+      "confidence": 0.306,
+      "text": "Why did my autopay take out money 5 days early?"
+    },
+    {
+      "true": "Cancellation & Account",
+      "pred": "Security & Fraud",
+      "confidence": 0.352,
+      "text": "Switch our workspace down from Team plan to the free tier."
+    },
+    {
+      "true": "Product Inquiry",
+      "pred": "Billing & Payments",
+      "confidence": 0.332,
+      "text": "Will this dock charge a 16-inch MacBook Pro at full wattage?"
+    },
+    {
+      "true": "Product Inquiry",
+      "pred": "Cancellation & Account",
+      "confidence": 0.301,
+      "text": "Which plan would you suggest for a 25-person accounting firm?"
+    }
+  ],
+  "original_kaggle_audit": {
+    "available": true,
+    "rows": 8469,
+    "categories": 5,
+    "subject_vs_type_chi2": 39.57,
+    "subject_vs_type_p_value": 0.9807,
+    "subject_vs_priority_chi2": 40.86,
+    "subject_vs_priority_p_value": 0.648,
+    "diagnosis": "Original Kaggle dataset labels are statistically independent of ticket subject (Subject vs Type p=0.9807, Subject vs Priority p=0.6480), behaving like uniform random noise.",
+    "baseline_v1_cv_accuracy": 0.1855,
+    "random_chance_accuracy": 0.2
+  }
+}

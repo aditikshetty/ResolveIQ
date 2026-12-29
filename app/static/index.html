@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ResolveIQ — Customer Complaint Resolution System</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation Bar -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title">ResolveIQ</div>
+            <div class="brand-subtitle">Complaint Triage &amp; Routing</div>
+          </div>
+        </div>
+
+        <nav class="nav-tabs" role="tablist" aria-label="Primary views">
+          <button class="nav-tab active" data-tab="analyze" role="tab" aria-selected="true">
+            Analyze
+          </button>
+          <button class="nav-tab" data-tab="queue" role="tab" aria-selected="false">
+            Complaint Queue
+            <span class="tab-badge" id="queueCountBadge">0</span>
+          </button>
+          <button class="nav-tab" data-tab="batch" role="tab" aria-selected="false">
+            Batch Triage
+          </button>
+          <button class="nav-tab" data-tab="analytics" role="tab" aria-selected="false">
+            Analytics &amp; Routing
+          </button>
+        </nav>
+
+        <div class="topbar-meta">
+          <span class="status-pill" id="modelStatusPill">
+            <span class="status-dot"></span>
+            Model Loading…
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- ==================== VIEW 1: ANALYZE ==================== -->
+      <section class="tab-panel active" id="panel-analyze">
+        <div class="analyze-grid">
+          <!-- Input Column -->
+          <div class="card composer-card">
+            <div class="card-header">
+              <div>
+                <h1 class="card-title">Analyze Customer Conversation</h1>
+                <p class="card-subtitle">Paste a single complaint or multi-turn transcript (<code>Customer:</code> / <code>Agent:</code>) to classify, score urgency, detect issues, and route automatically.</p>
+              </div>
+            </div>
+
+            <div class="preset-section">
+              <div class="section-micro-label">Try a sample conversation</div>
+              <div class="preset-chips" id="presetChips"></div>
+            </div>
+
+            <form id="analyzeForm" class="analyze-form">
+              <div class="form-row-3">
+                <div class="field">
+                  <label for="customerName">Customer Name</label>
+                  <input type="text" id="customerName" placeholder="e.g., Priya Nair" />
+                </div>
+                <div class="field">
+                  <label for="customerEmail">Customer Email</label>
+                  <input type="email" id="customerEmail" placeholder="Optional (auto-extracted)" />
+                </div>
+                <div class="field">
+                  <label for="channel">Channel</label>
+                  <select id="channel">
+                    <option value="Chat">Chat</option>
+                    <option value="Email">Email</option>
+                    <option value="Phone">Phone</option>
+                    <option value="Social media">Social media</option>
+                    <option value="Web Form">Web Form</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field">
+                <div class="label-row">
+                  <label for="conversationText">Conversation Transcript <span class="req">*</span></label>
+                  <span class="hint-text" id="charCount">0 chars</span>
+                </div>
+                <textarea
+                  id="conversationText"
+                  rows="8"
+                  required
+                  placeholder="Example:&#10;Customer: I was charged twice for my subscription ($149.99) on invoice INV-2026-4410.&#10;Agent: Sorry about that! Let me check your billing ledger.&#10;Customer: Please refund the duplicate charge today, this is blocking our closing."
+                ></textarea>
+              </div>
+
+              <div class="form-footer">
+                <label class="checkbox-label">
+                  <input type="checkbox" id="saveToQueue" checked />
+                  <span>Save ticket to Complaint Queue</span>
+                </label>
+                <div class="form-actions">
+                  <button type="button" class="btn btn-ghost" id="clearFormBtn">Clear</button>
+                  <button type="submit" class="btn btn-primary" id="analyzeSubmitBtn">
+                    <span class="btn-label">Analyze &amp; Route</span>
+                    <span class="btn-spinner" aria-hidden="true"></span>
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <!-- Output Column -->
+          <div class="result-column">
+            <!-- Empty state -->
+            <div class="card empty-result" id="emptyResult">
+              <div class="empty-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <path d="M9 12h6M9 16h6M9 8h2M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/>
+                </svg>
+              </div>
+              <h2>Ready to triage</h2>
+              <p>Select a sample conversation on the left or paste any customer message to inspect real-time classification, urgency scoring, issue extraction, SLA targets, and team routing.</p>
+              <div class="pipeline-steps">
+                <span>1. Parse Turns</span>
+                <span>2. Detect Issues</span>
+                <span>3. Classify Category</span>
+                <span>4. Score Urgency</span>
+                <span>5. Route &amp; Draft Reply</span>
+              </div>
+            </div>
+
+            <!-- Live Analysis Result -->
+            <div id="resultContent" class="result-content hidden"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: QUEUE ==================== -->
+      <section class="tab-panel" id="panel-queue">
+        <div class="card">
+          <div class="card-header queue-header">
+            <div>
+              <h1 class="card-title">Complaint Queue</h1>
+              <p class="card-subtitle">Monitor, filter, override, and resolve routed customer tickets.</p>
+            </div>
+            <div class="header-actions">
+              <button class="btn btn-ghost" id="refreshQueueBtn">Refresh</button>
+              <button class="btn btn-secondary" id="exportCsvBtn">Export CSV</button>
+            </div>
+          </div>
+
+          <div class="filter-bar">
+            <input type="search" id="filterSearch" class="filter-search" placeholder="Search ticket ref, customer, issue, or text…" />
+            <select id="filterCategory">
+              <option value="">All Categories</option>
+              <option value="Security & Fraud">Security &amp; Fraud</option>
+              <option value="Billing & Payments">Billing &amp; Payments</option>
+              <option value="Refund & Return">Refund &amp; Return</option>
+              <option value="Cancellation & Account">Cancellation &amp; Account</option>
+              <option value="Technical Issue">Technical Issue</option>
+              <option value="Delivery & Shipping">Delivery &amp; Shipping</option>
+              <option value="Product Inquiry">Product Inquiry</option>
+            </select>
+            <select id="filterUrgency">
+              <option value="">All Urgencies</option>
+              <option value="Critical">Critical</option>
+              <option value="High">High</option>
+              <option value="Medium">Medium</option>
+              <option value="Low">Low</option>
+            </select>
+            <select id="filterStatus">
+              <option value="">All Statuses</option>
+              <option value="Open">Open</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Escalated">Escalated</option>
+              <option value="Resolved">Resolved</option>
+              <option value="Closed">Closed</option>
+            </select>
+            <select id="filterSort">
+              <option value="newest">Sort: Newest</option>
+              <option value="urgency">Sort: Highest Urgency</option>
+              <option value="oldest">Sort: Oldest</option>
+            </select>
+            <label class="checkbox-pill">
+              <input type="checkbox" id="filterNeedsReview" />
+              <span>Needs Review</span>
+            </label>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Ticket</th>
+                  <th>Customer / Channel</th>
+                  <th>Category &amp; Issue</th>
+                  <th>Urgency</th>
+                  <th>Assigned Team</th>
+                  <th>SLA</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="queueTableBody">
+                <tr><td colspan="7" class="table-empty">Loading complaints…</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-footer">
+            <span id="queueSummaryText">0 tickets</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: BATCH TRIAGE ==================== -->
+      <section class="tab-panel" id="panel-batch">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h1 class="card-title">Batch Triage</h1>
+              <p class="card-subtitle">Paste multiple customer complaints (one per line, or separated by <code>---</code> for multi-turn transcripts) to analyze and route them in bulk.</p>
+            </div>
+            <button class="btn btn-ghost" id="loadBatchSampleBtn">Load 5 Sample Tickets</button>
+          </div>
+
+          <div class="field">
+            <textarea
+              id="batchInput"
+              rows="8"
+              placeholder="Paste complaints separated by a blank line or ---&#10;&#10;My card was charged twice for order ORD-12345 ($99.00).&#10;---&#10;Someone hacked into my account and changed my password!"
+            ></textarea>
+          </div>
+
+          <div class="form-footer">
+            <label class="checkbox-label">
+              <input type="checkbox" id="batchSaveToggle" checked />
+              <span>Persist all analyzed tickets into Complaint Queue</span>
+            </label>
+            <button class="btn btn-primary" id="runBatchBtn">Run Batch Triage</button>
+          </div>
+
+          <div id="batchResults" class="batch-results hidden"></div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: ANALYTICS & ROUTING ==================== -->
+      <section class="tab-panel" id="panel-analytics">
+        <div class="kpi-grid" id="kpiGrid"></div>
+
+        <div class="analytics-grid">
+          <div class="card">
+            <h2 class="section-heading">Complaints by Category</h2>
+            <div id="chartCategories" class="bar-chart"></div>
+          </div>
+          <div class="card">
+            <h2 class="section-heading">Urgency Distribution</h2>
+            <div id="chartUrgency" class="bar-chart"></div>
+          </div>
+          <div class="card">
+            <h2 class="section-heading">Status &amp; Channel Mix</h2>
+            <div id="chartStatus" class="bar-chart"></div>
+            <div class="divider"></div>
+            <div id="chartChannels" class="bar-chart compact"></div>
+          </div>
+          <div class="card">
+            <h2 class="section-heading">Model Diagnostics &amp; Data Audit</h2>
+            <div id="modelDiagnostics"></div>
+          </div>
+        </div>
+
+        <div class="card mt-16">
+          <div class="card-header">
+            <div>
+              <h2 class="section-heading">Support Team Workload Matrix</h2>
+              <p class="card-subtitle">Live load across primary and escalation queues.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Support Team</th>
+                  <th>Total Assigned</th>
+                  <th>Active / Open</th>
+                  <th>Critical</th>
+                  <th>Avg First Response SLA</th>
+                </tr>
+              </thead>
+              <tbody id="teamWorkloadBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card mt-16">
+          <div class="card-header">
+            <div>
+              <h2 class="section-heading">Routing Rules &amp; SLA Configuration</h2>
+              <p class="card-subtitle">Adjust assigned teams, escalation desks, first-response SLAs, and auto-escalation behavior.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table rules-table">
+              <thead>
+                <tr>
+                  <th>Category</th>
+                  <th>Primary Team</th>
+                  <th>Escalation Desk</th>
+                  <th>Crit SLA (m)</th>
+                  <th>High SLA (m)</th>
+                  <th>Med SLA (m)</th>
+                  <th>Auto-Escalate</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="routingRulesBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Ticket Detail Slide-Over Drawer -->
+  <div class="drawer-backdrop hidden" id="drawerBackdrop"></div>
+  <aside class="drawer hidden" id="ticketDrawer" aria-label="Ticket details">
+    <div class="drawer-header">
+      <div>
+        <div class="mono-id" id="drawerTicketRef">CMP-0000</div>
+        <h2 class="drawer-title" id="drawerTitle">Ticket Details</h2>
+      </div>
+      <button class="icon-btn" id="closeDrawerBtn" aria-label="Close drawer">✕</button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+  </aside>
+
+  <!-- Toast notification -->
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
